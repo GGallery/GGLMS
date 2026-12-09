@@ -878,76 +878,70 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                         throw new Exception("Il voucher " . $voucherCode. " applica un valore di sconto non conforme", E_USER_ERROR);
                     }
 
-                    $this->client_id = $_config->getConfigValue('paypal_client_id');
-                    if ($this->is_asand) {
-                        $this->client_id = utilityHelper::getPayPalSecret($_params, 'paypal_client_id', $_config);
-                    }
-
-                    if (is_null($this->client_id)
-                        || $this->client_id == "")
-                        throw new Exception("Client ID di PayPal non valorizzato!", E_USER_ERROR);
-
                     $this->codice_voucher = $voucherCode;
                     $this->sconto_voucher = $checkVoucherType['sc_valore'];
                     $this->unit_prezzo = $_unit->prezzo-$this->sconto_voucher;
                     $this->unit_prezzo = number_format($this->unit_prezzo, 2, '.', '');
-                    $this->sconto_data = 0;
-                    $this->sconto_custom = 0;
-                    $this->sconto_associazione = 0;
-                    $this->hide_pp = 0;
 
-                    $_payment_form = outputHelper::get_payment_form_acquisto_evento($this->unit_prezzo,
-                                                                                    $this->unit_id,
-                                                                                    $this->user_id,
-                                                                                    $this->sconto_data,
-                                                                                    $this->sconto_custom,
-                                                                                    $this->in_groups,
-                                                                                    $this->sconto_particolare,
-                                                                                    $this->acquisto_webinar,
-                                                                                    $this->perc_webinar,
-                                                                                    $_params,
-                                                                                    $this->is_asand,
-                                                                                    $this->sconto_associazione,
-                                                                                    $checkVoucherType['sc_valore'],
-                                                                                    $voucherCode
-                                                                                    );
+                    // sconto voucher pari al prezzo: iscrizione diretta senza PayPal
+                    if ((float) $this->unit_prezzo === 0.0) {
+                        $this->hide_pp = true;
+
+                        $_payment_form = $this->conferma_iscrizione_voucher($userModel,
+                                                                            $user,
+                                                                            $_unit,
+                                                                            $unit_gruppo,
+                                                                            $voucherCode,
+                                                                            $dateTimeCorrente,
+                                                                            $_dettagli_utente,
+                                                                            $_params,
+                                                                            '0.00',
+                                                                            'Applicato sconto voucher ' . $voucherCode . ' pari al prezzo dell\'evento');
+                    }
+                    else {
+                        $this->client_id = $_config->getConfigValue('paypal_client_id');
+                        if ($this->is_asand) {
+                            $this->client_id = utilityHelper::getPayPalSecret($_params, 'paypal_client_id', $_config);
+                        }
+
+                        if (is_null($this->client_id)
+                            || $this->client_id == "")
+                            throw new Exception("Client ID di PayPal non valorizzato!", E_USER_ERROR);
+
+                        $this->sconto_data = 0;
+                        $this->sconto_custom = 0;
+                        $this->sconto_associazione = 0;
+                        $this->hide_pp = 0;
+
+                        $_payment_form = outputHelper::get_payment_form_acquisto_evento($this->unit_prezzo,
+                                                                                        $this->unit_id,
+                                                                                        $this->user_id,
+                                                                                        $this->sconto_data,
+                                                                                        $this->sconto_custom,
+                                                                                        $this->in_groups,
+                                                                                        $this->sconto_particolare,
+                                                                                        $this->acquisto_webinar,
+                                                                                        $this->perc_webinar,
+                                                                                        $_params,
+                                                                                        $this->is_asand,
+                                                                                        $this->sconto_associazione,
+                                                                                        $checkVoucherType['sc_valore'],
+                                                                                        $voucherCode
+                                                                                        );
+                    }
 
                 }
                 else {
-                    $updateVoucher = $userModel->update_event_voucher_utilizzato($voucherCode, $this->user_id, $dateTimeCorrente);
-
-                    if (!is_array($updateVoucher)) {
-                        throw new Exception($updateVoucher, E_USER_ERROR);
-                    }
-
-                    $_insert_ug = UtilityHelper::set_usergroup_generic($this->user_id, $unit_gruppo);
-
-                    if (!is_array($_insert_ug))
-                        throw new Exception($_insert_ug, E_USER_ERROR);
-
-
-                    $_order_details = 'Applicato sconto voucher';
-
-                    $_insert_servizi_extra = $userModel->insert_user_servizi_extra($this->user_id,
-                        $dt->format('Y'),
-                        $dt->format('Y-m-d H:i:s'),
-                        $_order_details,
-                        $this->unit_prezzo,
-                        array(),
-                        $this->action,
-                        true,
-                        $this->unit_id,
-                        $unit_gruppo);
-
-                    if (!is_array($_insert_servizi_extra))
-                        throw new Exception($_insert_servizi_extra, E_USER_ERROR);
-
-                    $_email_from = UtilityHelper::get_params_from_object($_params, 'email_from');
-                    $mail_to=[$user->email,$_email_from];
-                    $_event_title = $_unit->titolo;
-
-                    $_send_email = UtilityHelper::send_adesione_evento_email($mail_to,$_event_title,$_dettagli_utente);
-                    $_payment_form = OutputHelper::get_user_insert_confirm_group_sponsor_evento($_event_title);
+                    $_payment_form = $this->conferma_iscrizione_voucher($userModel,
+                                                                        $user,
+                                                                        $_unit,
+                                                                        $unit_gruppo,
+                                                                        $voucherCode,
+                                                                        $dateTimeCorrente,
+                                                                        $_dettagli_utente,
+                                                                        $_params,
+                                                                        $this->unit_prezzo,
+                                                                        'Applicato sconto voucher');
                 }
 
                 if (!is_array($_payment_form))
@@ -973,6 +967,52 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
 
         parent::display($tpl);
 
+    }
+
+    /**
+     * Conferma l'iscrizione all'evento tramite voucher senza passare da PayPal:
+     * segna il voucher come usato, iscrive l'utente al gruppo dell'evento,
+     * registra la quota, invia la mail di adesione e restituisce la conferma
+     *
+     * @return array|string esito di OutputHelper::get_user_insert_confirm_group_sponsor_evento
+     * @throws Exception
+     */
+    private function conferma_iscrizione_voucher($userModel, $user, $_unit, $unit_gruppo, $voucherCode, $dateTimeCorrente, $_dettagli_utente, $_params, $totale, $_order_details)
+    {
+        $dt = new DateTime($dateTimeCorrente);
+
+        $updateVoucher = $userModel->update_event_voucher_utilizzato($voucherCode, $this->user_id, $dateTimeCorrente);
+
+        if (!is_array($updateVoucher)) {
+            throw new Exception($updateVoucher, E_USER_ERROR);
+        }
+
+        $_insert_ug = UtilityHelper::set_usergroup_generic($this->user_id, $unit_gruppo);
+
+        if (!is_array($_insert_ug))
+            throw new Exception($_insert_ug, E_USER_ERROR);
+
+        $_insert_servizi_extra = $userModel->insert_user_servizi_extra($this->user_id,
+            $dt->format('Y'),
+            $dt->format('Y-m-d H:i:s'),
+            $_order_details,
+            $totale,
+            array(),
+            $this->action,
+            true,
+            $this->unit_id,
+            $unit_gruppo);
+
+        if (!is_array($_insert_servizi_extra))
+            throw new Exception($_insert_servizi_extra, E_USER_ERROR);
+
+        $_email_from = UtilityHelper::get_params_from_object($_params, 'email_from');
+        $mail_to=[$user->email,$_email_from];
+        $_event_title = $_unit->titolo;
+
+        $_send_email = UtilityHelper::send_adesione_evento_email($mail_to,$_event_title,$_dettagli_utente);
+
+        return OutputHelper::get_user_insert_confirm_group_sponsor_evento($_event_title);
     }
 
 
