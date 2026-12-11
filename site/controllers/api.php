@@ -2374,7 +2374,7 @@ HTML;
                 throw new Exception("Il codice immesso non è stato trovato oppure è già stato utilizzato", E_USER_ERROR);
 
             // se il voucher indica uno dei gruppi dell'evento si confronta con quello
-            $unit_gruppo = $unit_model->get_id_gruppo_unit_voucher($unitId, $resultVoucher->group_id);
+            $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($unitId, $resultVoucher->group_id);
 
             if($resultVoucher->group_id != $unit_gruppo){
                 throw new Exception("Il codice immesso non è valido", E_USER_ERROR);

@@ -740,27 +740,42 @@ class gglmsModelUnita extends JModelLegacy
 
     }
 
-    // gruppo in cui iscrivere l'utente che acquista con voucher:
-    // il group_id del voucher se è uno dei gruppi associati all'evento, altrimenti quello di get_id_gruppo_unit
-    public function get_id_gruppo_unit_voucher($id_unita, $id_gruppo_voucher = null) {
+    // gruppo in cui iscrivere l'utente che acquista o si iscrive all'evento (PayPal, bonifico, voucher, registrazione):
+    // 1. il group_id del voucher, se è associato all'evento e non è un gruppo quota
+    // 2. altrimenti il primo gruppo dell'evento che non è un gruppo quota
+    // 3. altrimenti il primo gruppo dell'evento (get_id_gruppo_unit)
+    // i gruppi quota (figli del gruppo 2, vedi listagruppiabilitati) danno accesso diretto ai soci
+    // e non vanno assegnati con l'acquisto di un evento
+    public function get_id_gruppo_acquisto_evento($id_unita, $id_gruppo_voucher = null) {
 
         try {
+
+            $query = $this->_db->getQuery(true)
+                        ->select('m.idgruppo')
+                        ->from('#__gg_usergroup_map AS m')
+                        ->join('inner', '#__usergroups AS g ON g.id = m.idgruppo')
+                        ->where('m.idunita = ' . $this->_db->quote($id_unita))
+                        ->where('g.parent_id <> 2')
+                        ->order('m.idgruppo');
 
             if (!is_null($id_gruppo_voucher)
                 && $id_gruppo_voucher != "") {
 
-                $query = $this->_db->getQuery(true)
-                            ->select('idgruppo')
-                            ->from('#__gg_usergroup_map')
-                            ->where('idunita = ' . $this->_db->quote($id_unita))
-                            ->where('idgruppo = ' . $this->_db->quote($id_gruppo_voucher));
+                $query_voucher = clone $query;
+                $query_voucher->where('m.idgruppo = ' . $this->_db->quote($id_gruppo_voucher));
 
-                $this->_db->setQuery($query);
+                $this->_db->setQuery($query_voucher, 0, 1);
                 $result = $this->_db->loadResult();
 
                 if (!is_null($result))
                     return $result;
             }
+
+            $this->_db->setQuery($query, 0, 1);
+            $result = $this->_db->loadResult();
+
+            if (!is_null($result))
+                return $result;
 
             return $this->get_id_gruppo_unit($id_unita);
 

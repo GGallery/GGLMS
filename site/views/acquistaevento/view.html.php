@@ -209,7 +209,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                     // mi servono informazioni sull'unita
                     $unit_model = new gglmsModelUnita();
                     $_unit = $unit_model->getUnita($this->unit_id);
-                    $unit_gruppo = $unit_model->get_id_gruppo_unit($this->unit_id);
+                    $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($this->unit_id);
                     $this->check_evento_gia_acquistato($unit_model->get_id_gruppi_unit($this->unit_id));
 
                     $_payment_form = outputHelper::get_payment_form_acquisto_evento($this->unit_prezzo,
@@ -237,7 +237,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                 // mi servono informazioni sull'unita
                 $unit_model = new gglmsModelUnita();
                 $_unit = $unit_model->getUnita($this->unit_id);
-                $unit_gruppo = $unit_model->get_id_gruppo_unit($this->unit_id);
+                $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($this->unit_id);
                 $_order_details = $this->sconto_associazione > 0
                     ? "applicato sconto associazione: " . $this->sconto_associazione
                     : "";
@@ -519,7 +519,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                 if (!is_array($_check_evento))
                     throw new Exception($_check_evento, 1);
 
-                $unit_gruppo = $unit_model->get_id_gruppo_unit($this->unit_id);
+                $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($this->unit_id);
 
                 // controllo se l'utente è già nel gruppo corso
                 $_already_request = utilityHelper::check_user_into_ug($this->user_id, (array) $unit_gruppo);
@@ -716,7 +716,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                     $unit_model = new gglmsModelUnita();
                     $_unit = $unit_model->getUnita($this->unit_id);
                     $_event_title = $_unit->titolo;
-                    $ug_evento = $unit_model->get_id_gruppo_unit($this->unit_id);
+                    $ug_evento = $unit_model->get_id_gruppo_acquisto_evento($this->unit_id);
                 }
 
                 // associo utente a gruppi solo eventi e gruppo evento
@@ -788,7 +788,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                 $this->hide_pp = true;
                 $unit_model = new gglmsModelUnita();
                 $_unit = $unit_model->getUnita($this->unit_id);
-                $unit_gruppo = $unit_model->get_id_gruppo_unit($this->unit_id);
+                $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($this->unit_id);
                 $_already_request = utilityHelper::check_user_into_ug($this->user_id, (array) $unit_gruppo);
                 if ($_already_request)
                     throw new Exception("Sei già registrato all'evento selezionato", E_USER_ERROR);
@@ -855,7 +855,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
 
                 $unit_model = new gglmsModelUnita();
                 $_unit = $unit_model->getUnita($this->unit_id);
-                $unit_gruppo = $unit_model->get_id_gruppo_unit($this->unit_id);
+                $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($this->unit_id);
 
                 // stesso controllo del form di acquisto, prima di segnare il voucher come usato
                 $this->check_evento_gia_acquistato($unit_model->get_id_gruppi_unit($this->unit_id));
@@ -866,7 +866,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                 }
 
                 // se il voucher indica uno dei gruppi dell'evento l'utente viene iscritto in quel gruppo
-                $unit_gruppo = $unit_model->get_id_gruppo_unit_voucher($this->unit_id,
+                $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($this->unit_id,
                                                                         (isset($checkVoucherType['group_id']) ? $checkVoucherType['group_id'] : null));
 
                 // controllo se è un voucher per sconto su unità

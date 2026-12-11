@@ -297,7 +297,7 @@ class gglmsViewPaypal extends JViewLegacy {
                 }
 
                 $unit_model = new gglmsModelUnita();
-                $unit_gruppo = $unit_model->get_id_gruppo_unit_voucher($unit_id, $voucher_group_id);
+                $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($unit_id, $voucher_group_id);
 
                 $_insert_evento = $_user_quote->insert_user_servizi_extra($user_id,
                                                                             $new_order['anno_quota'],

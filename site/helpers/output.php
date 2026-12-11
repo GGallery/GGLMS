@@ -1642,7 +1642,7 @@ HTML;
             else {
                 // se già online registro direttamente l'utente all'evento
                 $_unit = $unit_model->getUnita($unit_id);
-                $unit_gruppo = $unit_model->get_id_gruppo_unit($unit_id);
+                $unit_gruppo = $unit_model->get_id_gruppo_acquisto_evento($unit_id);
 
                 // controllo se l'utente è già nel gruppo corso
                 $_already_request = utilityHelper::check_user_into_ug($user_id, (array) $unit_gruppo);
