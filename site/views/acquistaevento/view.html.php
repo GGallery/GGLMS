@@ -210,9 +210,7 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                     $unit_model = new gglmsModelUnita();
                     $_unit = $unit_model->getUnita($this->unit_id);
                     $unit_gruppo = $unit_model->get_id_gruppo_unit($this->unit_id);
-                    $_already_request = utilityHelper::get_acquisto_evento_richiesto($this->user_id, $unit_gruppo);
-                    if ($_already_request)
-                        throw new Exception("Evento acquistato oppure in attesa del bonifico", E_USER_ERROR);
+                    $this->check_evento_gia_acquistato($unit_model->get_id_gruppi_unit($this->unit_id));
 
                     $_payment_form = outputHelper::get_payment_form_acquisto_evento($this->unit_prezzo,
                                                                                     $this->unit_id,
@@ -859,6 +857,9 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                 $_unit = $unit_model->getUnita($this->unit_id);
                 $unit_gruppo = $unit_model->get_id_gruppo_unit($this->unit_id);
 
+                // stesso controllo del form di acquisto, prima di segnare il voucher come usato
+                $this->check_evento_gia_acquistato($unit_model->get_id_gruppi_unit($this->unit_id));
+
                 $checkVoucherType = $userModel->check_event_voucher_type($voucherCode);
                 if (is_null($checkVoucherType)) {
                     throw new Exception("Non è stato trovato nessun voucher spendibile con il codice " . $voucherCode, E_USER_ERROR);
@@ -971,6 +972,22 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
 
         parent::display($tpl);
 
+    }
+
+    /**
+     * Blocca l'acquisto se l'utente ha già una quota su uno dei gruppi dell'evento
+     * (evento acquistato o bonifico in attesa) oppure è già in uno dei gruppi dell'evento
+     *
+     * @param array $unit_gruppi tutti i gruppi dell'evento
+     * @throws Exception
+     */
+    private function check_evento_gia_acquistato($unit_gruppi)
+    {
+        if (utilityHelper::get_acquisto_evento_richiesto($this->user_id, $unit_gruppi))
+            throw new Exception("Evento acquistato oppure in attesa del bonifico", E_USER_ERROR);
+
+        if (utilityHelper::check_user_into_ug($this->user_id, $unit_gruppi))
+            throw new Exception("Sei già iscritto a questo evento", E_USER_ERROR);
     }
 
     /**

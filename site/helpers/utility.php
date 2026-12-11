@@ -1103,8 +1103,17 @@ class utilityHelper
             $query = $db->getQuery(true)
                         ->select('id')
                         ->from('#__gg_quote_iscrizioni')
-                        ->where('user_id = ' . $db->quote($user_id))
-                        ->where('gruppo_corso = ' . $db->quote($unit_gruppo));
+                        ->where('user_id = ' . $db->quote($user_id));
+
+            // con un elenco di gruppi (tutti i gruppi dell'evento) basta una quota su uno di essi
+            if (is_array($unit_gruppo)) {
+                if (count($unit_gruppo) == 0)
+                    return false;
+
+                $query = $query->where('gruppo_corso IN (' . implode(',', array_map(array($db, 'quote'), $unit_gruppo)) . ')');
+            }
+            else
+                $query = $query->where('gruppo_corso = ' . $db->quote($unit_gruppo));
 
             $db->setQuery($query);
 
