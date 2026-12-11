@@ -718,6 +718,37 @@ class gglmsModelUnita extends JModelLegacy
 
     }
 
+    // gruppo in cui iscrivere l'utente che acquista con voucher:
+    // il group_id del voucher se è uno dei gruppi associati all'evento, altrimenti quello di get_id_gruppo_unit
+    public function get_id_gruppo_unit_voucher($id_unita, $id_gruppo_voucher = null) {
+
+        try {
+
+            if (!is_null($id_gruppo_voucher)
+                && $id_gruppo_voucher != "") {
+
+                $query = $this->_db->getQuery(true)
+                            ->select('idgruppo')
+                            ->from('#__gg_usergroup_map')
+                            ->where('idunita = ' . $this->_db->quote($id_unita))
+                            ->where('idgruppo = ' . $this->_db->quote($id_gruppo_voucher));
+
+                $this->_db->setQuery($query);
+                $result = $this->_db->loadResult();
+
+                if (!is_null($result))
+                    return $result;
+            }
+
+            return $this->get_id_gruppo_unit($id_unita);
+
+        } catch (Exception $e) {
+            DEBUGG::error($e, __FUNCTION__);
+            return null;
+        }
+
+    }
+
     public function get_gruppo_accesso_corso($id_corso)
     {
 

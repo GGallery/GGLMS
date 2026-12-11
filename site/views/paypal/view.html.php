@@ -277,11 +277,18 @@ class gglmsViewPaypal extends JViewLegacy {
                     throw new Exception($new_order['error'], E_USER_ERROR);
                 }
 
+                $voucher_group_id = null;
                 if ($sconto_voucher > 0 && $codice_voucher != '' ) {
                     $dt = new DateTime();
                     $dateTimeCorrente = $dt->format('Y-m-d H:i:s');
 
                     $userModel = new gglmsModelUsers();
+
+                    // gruppo indicato nel voucher, letto prima di segnarlo come usato
+                    $_voucher = $userModel->check_event_voucher_type($codice_voucher);
+                    if (is_array($_voucher) && isset($_voucher['group_id']))
+                        $voucher_group_id = $_voucher['group_id'];
+
                     $updateVoucher = $userModel->update_event_voucher_utilizzato($codice_voucher, $user_id, $dateTimeCorrente);
 
                     if (!is_array($updateVoucher)) {
@@ -290,7 +297,7 @@ class gglmsViewPaypal extends JViewLegacy {
                 }
 
                 $unit_model = new gglmsModelUnita();
-                $unit_gruppo = $unit_model->get_id_gruppo_unit($unit_id);
+                $unit_gruppo = $unit_model->get_id_gruppo_unit_voucher($unit_id, $voucher_group_id);
 
                 $_insert_evento = $_user_quote->insert_user_servizi_extra($user_id,
                                                                             $new_order['anno_quota'],

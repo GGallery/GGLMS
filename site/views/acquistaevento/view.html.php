@@ -864,6 +864,10 @@ class gglmsViewAcquistaEvento extends JViewLegacy {
                     throw new Exception("Non è stato trovato nessun voucher spendibile con il codice " . $voucherCode, E_USER_ERROR);
                 }
 
+                // se il voucher indica uno dei gruppi dell'evento l'utente viene iscritto in quel gruppo
+                $unit_gruppo = $unit_model->get_id_gruppo_unit_voucher($this->unit_id,
+                                                                        (isset($checkVoucherType['group_id']) ? $checkVoucherType['group_id'] : null));
+
                 // controllo se è un voucher per sconto su unità
                 if (isset($checkVoucherType['unit_id']) && $checkVoucherType['unit_id'] != "") {
 
